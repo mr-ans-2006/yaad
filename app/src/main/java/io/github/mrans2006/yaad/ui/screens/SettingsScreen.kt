@@ -38,6 +38,7 @@ data class SettingsState(
     val autoPickOn: Boolean = true,
     val batteryOk: Boolean = false,
     val version: String = "1.0",
+    val alwaysSindhi: Boolean = false,
 )
 
 data class SettingsActions(
@@ -46,6 +47,7 @@ data class SettingsActions(
     val onBatteryGuide: () -> Unit = {},
     val onScanNow: () -> Unit = {},
     val onRetryFailed: () -> Unit = {},
+    val onAlwaysSindhi: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -86,6 +88,19 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
                 modifier = Modifier.padding(end = 4.dp, bottom = 4.dp))
         }
 
+        Section("Sindhi / Urdu text") {
+            Text(
+                "Yaad reads Sindhi and Urdu screenshots automatically. " +
+                    "Turn this on if your screenshots mix English with Sindhi or Urdu.",
+                style = YaadType.body, color = Yaad.colors.text,
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TagChip("Auto", Yaad.colors.card, selected = !state.alwaysSindhi, onClick = { actions.onAlwaysSindhi(false) })
+                TagChip("Always check", Yaad.colors.card, selected = state.alwaysSindhi, onClick = { actions.onAlwaysSindhi(true) })
+            }
+        }
+
         Section("Your library") {
             Text("${state.total} screenshots remembered" + if (state.failed > 0) ", ${state.failed} couldn't be read." else ".",
                 style = YaadType.body, color = Yaad.colors.text)
@@ -104,7 +119,7 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions) {
         Section("About") {
             Text("Yaad ${state.version} by Ali Nawaz", style = YaadType.bodyBold, color = Yaad.colors.text)
             Spacer(Modifier.height(4.dp))
-            Text("Open source (MIT). Text reading by Google ML Kit (on-device). Search model: all-MiniLM-L6-v2 (Apache 2.0). " +
+            Text("Open source (MIT). Text reading by Google ML Kit (on-device) and Sindhi OCR by Hello Sindh (MIT). Search model: all-MiniLM-L6-v2 (Apache 2.0). " +
                 "Fonts: Inter and Noto Sans Arabic (SIL Open Font License).", style = YaadType.small, color = Yaad.colors.subtext)
         }
     }
