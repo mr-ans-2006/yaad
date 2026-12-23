@@ -26,7 +26,7 @@ class Library(
     private val brain: Brain,
 ) {
     private val dao = db.shots()
-    private val reader = TextReader(context)
+    private val reader = TextReader(context, prefs)
     private val finder = ScreenshotFinder(context)
 
     /** Search keeps all vectors in memory; this forgets them whenever the table changes. */
