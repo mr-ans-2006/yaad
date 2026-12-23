@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
             },
             settings = { back, toBattery ->
                 val theme by vm.theme.collectAsStateWithLifecycle()
+                val alwaysSindhi by vm.alwaysSindhi.collectAsStateWithLifecycle()
                 SettingsScreen(
                     SettingsState(
                         theme = theme,
@@ -149,6 +150,7 @@ class MainActivity : ComponentActivity() {
                         autoPickOn = state.hasPermission,
                         batteryOk = Permissions.isBatteryUnrestricted(this@MainActivity),
                         version = BuildConfigVersion.name(this@MainActivity),
+                        alwaysSindhi = alwaysSindhi,
                     ),
                     SettingsActions(
                         onBack = back,
@@ -156,6 +158,7 @@ class MainActivity : ComponentActivity() {
                         onBatteryGuide = toBattery,
                         onScanNow = { AutoPick.scanNow(this@MainActivity); toast("Checking for new screenshots…") },
                         onRetryFailed = vm::retryFailed,
+                        onAlwaysSindhi = vm::setAlwaysSindhi,
                     ),
                 )
             },
