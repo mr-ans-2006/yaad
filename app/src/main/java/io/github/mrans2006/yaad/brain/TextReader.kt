@@ -8,13 +8,18 @@ import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import android.util.Log
 import io.github.mrans2006.yaad.core.OcrLine
+import io.github.mrans2006.yaad.core.SindhiOcr
+import io.github.mrans2006.yaad.data.Prefs
 
 /**
  * Reads the text in an image with Google ML Kit (OCR = Optical Character Recognition).
  * We use the BUNDLED model, which lives inside the APK, so it works with zero internet.
  */
-class TextReader(private val context: Context) {
+class TextReader(private val context: Context, private val prefs: Prefs? = null) {
+
+    private val sindhi by lazy { SindhiReader(context) }
 
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
@@ -27,12 +32,23 @@ class TextReader(private val context: Context) {
         try {
             val result = Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap, 0)))
             // ML Kit groups lines into "blocks" (paragraphs). We keep the block number for each line.
-            return result.textBlocks.flatMapIndexed { blockIndex, block ->
+            val mlKitLines = result.textBlocks.flatMapIndexed { blockIndex, block ->
                 block.lines.map { line ->
                     val box = line.boundingBox
                     OcrLine(line.text, box?.height()?.toFloat() ?: 0f, box?.top?.toFloat() ?: 0f, blockIndex)
                 }
             }
+            // ML Kit only reads Latin script. When it finds little text (or the user
+            // asked to always check), run the Sindhi/Urdu models and merge the lines.
+            // A Sindhi failure must never lose the English result.
+            if (!SindhiOcr.shouldRunSindhi(mlKitLines, prefs?.alwaysSindhi?.value == true)) return mlKitLines
+            val sindhiLines = try {
+                sindhi.read(bitmap)
+            } catch (e: Exception) {
+                Log.w("Yaad", "Sindhi OCR failed, keeping ML Kit result", e)
+                emptyList()
+            }
+            return SindhiOcr.mergeLines(mlKitLines, sindhiLines)
         } finally {
             bitmap.recycle()
         }
