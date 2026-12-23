@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.mrans2006.yaad"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         // The Oppo Reno 6 (and almost every phone from the last 6 years) is arm64.
         ndk { abiFilters += listOf("arm64-v8a") }
     }
