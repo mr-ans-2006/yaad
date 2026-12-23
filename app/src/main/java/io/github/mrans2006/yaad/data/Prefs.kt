@@ -43,6 +43,11 @@ class Prefs(context: Context) {
     }
     fun clearRecentQueries() { sp.edit().remove("recentQueries").apply(); _recentQueries.value = emptyList() }
 
+    /** Always run Sindhi/Urdu OCR too (for mixed English + Sindhi screenshots). */
+    private val _alwaysSindhi = MutableStateFlow(sp.getBoolean("alwaysSindhi", false))
+    val alwaysSindhi: StateFlow<Boolean> = _alwaysSindhi
+    fun setAlwaysSindhi(on: Boolean) { sp.edit().putBoolean("alwaysSindhi", on).apply(); _alwaysSindhi.value = on }
+
     var lastScanAt: Long
         get() = sp.getLong("lastScanAt", 0)
         set(v) = sp.edit().putLong("lastScanAt", v).apply()
