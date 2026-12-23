@@ -6,7 +6,7 @@
 <p align="center"><b>Save Now. Find Anytime.</b></p>
 
 <p align="center">
-An offline-first Android app that automatically organizes your screenshots and makes their content searchable through on-device OCR and semantic search.
+An offline-first Android app that automatically organizes your screenshots and makes their content searchable through on-device OCR — now including **Sindhi and Urdu** — and semantic search.
 </p>
 
 <p align="center">
@@ -17,14 +17,15 @@ An offline-first Android app that automatically organizes your screenshots and m
   <a href="https://github.com/mr-ans-2006/yaad/releases/latest"><img src="https://img.shields.io/github/v/release/mr-ans-2006/yaad" alt="Latest release" /></a>
 </p>
 
-Yaad (یاد) means "memory" in Urdu. It reads the text in your screenshots, sorts them into folders,
-and lets you search by **meaning**. Type *"a tool for data recovery"* and it finds the screenshot
-that said *"Restore deleted files"*.
+Yaad (یاد) means "memory" in Urdu. It reads the text in your screenshots — **English, Sindhi and Urdu** —
+sorts them into folders, and lets you search by **meaning** (English) or by **keyword** (Sindhi/Urdu).
+Type *"a tool for data recovery"* and it finds the screenshot that said *"Restore deleted files"*,
+or search a Sindhi word to find the Sindhi screenshot that contains it.
 
 Reading, tagging and search all run on your phone. There is no account, no server, and the app has
 **no internet permission**.
 
-**Contents:** [Screenshots](#screenshots) · [Download](#download--installation) · [Features](#features) ·
+**Contents:** [Screenshots](#screenshots) · [Download](#download--installation) · [Features](#features) · [Sindhi/Urdu OCR](#sindhi--urdu-ocr-new-in-v12) ·
 [Privacy](#privacy--offline-architecture) · [Compatibility](#device-compatibility--testing) ·
 [Limitations](#known-limitations) · [For developers](#technology-stack) · [Contributing](#contributing) ·
 [License](#license--acknowledgements)
@@ -62,7 +63,7 @@ Real screenshots from the app running on an Oppo Reno 6 (Android 13):
 ## Download & Installation
 
 Get the latest APK from the **[Releases page](https://github.com/mr-ans-2006/yaad/releases)**.
-The current version is **v1.1**: [Yaad-v1.1.apk](https://github.com/mr-ans-2006/yaad/releases/download/v1.1/Yaad-v1.1.apk) (about 31 MB).
+The current version is **v1.2**, which adds offline Sindhi/Urdu OCR (about 48 MB — larger because the two OCR models are bundled inside the APK).
 
 1. **Download** the APK on your Android phone.
 2. **Open** the downloaded file.
@@ -74,7 +75,7 @@ The current version is **v1.1**: [Yaad-v1.1.apk](https://github.com/mr-ans-2006/
 - Android 8.0 (API 26) or newer. This is the app's `minSdk`, not a promise that every phone works (see [Compatibility](#device-compatibility--testing)).
 - A 64-bit **arm64** phone. The APK contains only `arm64-v8a` native code, so 32-bit and x86 devices can't install it.
 
-Already on v1.0? v1.1 installs over it and keeps your library (both releases are signed with the same key).
+Already on v1.0 or v1.1? v1.2 installs over it and keeps your library.
 
 ## Why Yaad?
 
@@ -95,8 +96,10 @@ running, asks Android to wake it when the gallery changes, checks once an hour, 
 you open it. You can also **share any image** to Yaad or tap **Add** to pick one.
 *Why it helps:* you never have to remember to "save" anything.
 
-**On-device text reading (OCR)**
-Google ML Kit's text recognizer, bundled inside the app, reads the text in each screenshot.
+**On-device text reading (OCR) — English, Sindhi and Urdu**
+Google ML Kit's text recognizer, bundled inside the app, reads English text in each screenshot.
+New in v1.2, Sindhi and Urdu screenshots are read on-device by the **Hello Sindh Sindhi-OCR**
+models (see [Sindhi / Urdu OCR](#sindhi--urdu-ocr-new-in-v12) below).
 *Why it helps:* the text becomes searchable, and the image never leaves your phone.
 
 **Search by meaning**
@@ -160,6 +163,48 @@ The code is in [`SearchRanker.kt`](core/src/main/kotlin/io/github/mrans2006/yaad
 
 </details>
 
+## Sindhi / Urdu OCR (new in v1.2)
+
+Yaad now supports **Sindhi and Urdu screenshots, fully offline**. No internet, no account, no design
+changes — the app looks exactly the same, with one new Settings section, **"Sindhi / Urdu text"**.
+
+**Which model is used**
+
+The Sindhi OCR models and approach are by **Hello Sindh**:
+
+- Models: [hellosindh/Sindhi-OCR on Hugging Face](https://huggingface.co/hellosindh/Sindhi-OCR)
+- Code: [github.com/Hellosindh/sindhi-ocr](https://github.com/Hellosindh/sindhi-ocr)
+- License: **MIT** (free to use, change and fine-tune, including commercially). Full license text is in
+  `licenses/SindhiOCR-MIT.txt`; attribution is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+  and the app's About section.
+
+Yaad bundles two of their models, converted to small **int8 ONNX** files (about 8.5 MB + 8.1 MB):
+
+| Model | Job |
+|---|---|
+| `linedet` (line detector) | Finds the text lines on the screenshot |
+| `ocr_v4` (line reader) | Reads each line of Sindhi/Urdu text |
+
+Their layout and table models are not used — screenshots don't need them. The models run on the
+**ONNX Runtime already bundled in Yaad** for meaning search, so no new runtime was added. The CTC
+decoding, visual-to-logical text order conversion, and heh-normalization logic were ported from
+their Python code to Kotlin.
+
+**How it works**
+
+1. **English first.** ML Kit reads the screenshot as before (fast).
+2. **Routing.** In **Auto** mode (default), the Sindhi pipeline runs only when ML Kit finds little or
+   no text — the usual sign of a Sindhi/Urdu screenshot. In **Always check** mode
+   (Settings → Sindhi / Urdu text) it runs on every screenshot, for mixed English+Sindhi images.
+3. **Find lines, read lines.** The line detector finds text lines (dark-mode screenshots are inverted
+   first), then the reader reads each line. Results are merged with the ML Kit text without removing
+   good English lines; if Sindhi OCR fails, Yaad keeps the ML Kit result.
+4. **Search.** Sindhi/Urdu text is saved in the library and is **keyword-searchable**. Meaning
+   (semantic) search and auto-tags still use an English model, so they remain English-only for now.
+
+**Size and limits:** the APK grew from about 31 MB (v1.1) to about **48 MB** (v1.2) because both OCR
+models are bundled for offline use. Small Urdu Nastaliq text may read imperfectly.
+
 ## Privacy & Offline Architecture
 
 **What is implemented**
@@ -167,7 +212,7 @@ The code is in [`SearchRanker.kt`](core/src/main/kotlin/io/github/mrans2006/yaad
 - **No internet permission.** The manifest removes the `INTERNET` and `ACCESS_NETWORK_STATE` permissions
   that an ML Kit helper library would otherwise add. Without `INTERNET`, Android does not let the app open
   network connections, so Yaad cannot upload your screenshots or their text.
-- **Processing happens on the phone.** OCR (ML Kit, bundled model), embeddings (MiniLM on ONNX Runtime),
+- **Processing happens on the phone.** OCR (ML Kit for English; Hello Sindh Sindhi-OCR int8 ONNX models for Sindhi/Urdu), embeddings (MiniLM on ONNX Runtime),
   tagging, key lines and search all run locally.
 - **Where data is stored.** The extracted text, key lines, tags, links and embeddings are saved in a Room
   (SQLite) database, `yaad.db`, in the app's private storage. Images you share into Yaad are copied into
@@ -186,7 +231,7 @@ The code is in [`SearchRanker.kt`](core/src/main/kotlin/io/github/mrans2006/yaad
 - ML Kit is free to use but **closed source**. It runs offline and its network permission is removed,
   but not every part of the app can be inspected.
 
-**Permissions in the v1.1 release APK** (checked with `aapt dump permissions`):
+**Permissions in the release APK** (unchanged in v1.2 — still no internet permission) (checked with `aapt dump permissions`):
 
 | Permission | Why |
 |---|---|
@@ -241,10 +286,10 @@ ask for the special "ignore battery optimisations" permission. The guides are ba
 
 ## Known Limitations
 
-- **Sindhi/Urdu text reading (v1.2).** Sindhi and Urdu screenshots are read on-device with the
-  Sindhi OCR models by Hello Sindh (MIT) and can be searched by keyword. Search by meaning still
-  uses an English model, so Sindhi/Urdu screenshots don't get meaning search or auto-tags yet.
-  Small Urdu Nastaliq text may read imperfectly.
+- **Sindhi/Urdu meaning search.** Sindhi and Urdu text reading is supported since v1.2 (offline,
+  keyword-searchable — see [Sindhi / Urdu OCR](#sindhi--urdu-ocr-new-in-v12)). The remaining
+  limitation is that search by meaning and auto-tags still use an English model, so Sindhi/Urdu
+  screenshots don't get meaning search or auto-tags yet. Small Urdu Nastaliq text may read imperfectly.
 - **arm64 only.** No 32-bit or x86 build.
 - **No cloud sync.** Your library lives on one phone.
 - **No backup, restore or export.** A new phone or a reinstall starts a fresh library. Gallery screenshots
@@ -270,9 +315,10 @@ None of them are implemented yet.
 | **Room** | The on-phone database for text, tags and embeddings |
 | **WorkManager** | Runs the background "look for new screenshots" jobs |
 | **MediaStore** | Android's photo index, used to find screenshots |
-| **Google ML Kit Text Recognition** (bundled) | Reads text from screenshots, offline |
+| **Google ML Kit Text Recognition** (bundled) | Reads English text from screenshots, offline |
+| **Hello Sindh Sindhi-OCR** (`ocr_v4` reader + `linedet`, int8 ONNX, MIT) | Reads Sindhi/Urdu text from screenshots, offline (v1.2) |
 | **all-MiniLM-L6-v2** (int8 ONNX) | The small model that turns text into embeddings |
-| **ONNX Runtime** | Runs the search model on the phone |
+| **ONNX Runtime** | Runs the search model and the Sindhi OCR models on the phone |
 | **Coil** | Loads thumbnails |
 | **Gradle** (Kotlin DSL, wrapper 8.9) | Builds the app |
 | **JUnit, Robolectric, Roborazzi** | Tests, and drawing the screens on a computer |
@@ -291,7 +337,7 @@ flowchart TD
     A["New screenshot in the gallery"] --> B["Detect: MediaStore observer,<br/>WorkManager trigger, hourly check, app open"]
     S["Share to Yaad / Add"] --> C
     B --> C["Import: new row in Room, marked pending"]
-    C --> D["OCR: ML Kit reads lines of text"]
+    C --> D["OCR: ML Kit reads English;<br/>Hello Sindh Sindhi-OCR reads Sindhi/Urdu"]
     D --> E["Understand: key line, links,<br/>MiniLM embeddings, tags"]
     E --> F[("Room database")]
     Q["Your search"] --> G["Embed the query with MiniLM"]
@@ -304,7 +350,7 @@ The project has two modules:
 
 ```
 core/   Plain Kotlin: tokenizer, embeddings, search ranking, tags, key line. No Android code.
-app/    The Android app: screens (Compose), database (Room), auto-pick (WorkManager), ML Kit.
+app/    The Android app: screens (Compose), database (Room), auto-pick (WorkManager), ML Kit, Sindhi OCR.
 docs/   How it works, how to maintain it, ideas for v2, and screenshots.
 ```
 
@@ -382,7 +428,8 @@ Yaad's own code is released under the **[MIT License](LICENSE)**, © 2026 Ali Na
 
 Yaad is built with these projects, which keep their own licenses:
 
-- **[Google ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2/android)** for reading text (free under Google's ML Kit terms, not open source)
+- **[Google ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2/android)** for reading English text (free under Google's ML Kit terms, not open source)
+- **[Hello Sindh Sindhi-OCR](https://huggingface.co/hellosindh/Sindhi-OCR)** ([code](https://github.com/Hellosindh/sindhi-ocr)) for Sindhi/Urdu OCR models and approach (MIT License)
 - **[all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)** by sentence-transformers for search (Apache License 2.0)
 - **[ONNX Runtime](https://github.com/microsoft/onnxruntime)** by Microsoft for running the model (MIT)
 - **[Inter](https://github.com/rsms/inter)** font by Rasmus Andersson and **[Noto Sans Arabic](https://github.com/notofonts/arabic)** for the یاد wordmark (SIL Open Font License 1.1)
