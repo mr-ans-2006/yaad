@@ -241,10 +241,10 @@ ask for the special "ignore battery optimisations" permission. The guides are ba
 
 ## Known Limitations
 
-- **English-only text reading.** Yaad uses ML Kit's Latin-script reader and an English search model.
-  Urdu and Sindhi script is not read: those screenshots are saved with no text, appear in the **No text**
-  folder and can't be searched. Yaad doesn't warn you when this happens. Roman Urdu written in English
-  letters works.
+- **Sindhi/Urdu text reading (v1.2).** Sindhi and Urdu screenshots are read on-device with the
+  Sindhi OCR models by Hello Sindh (MIT) and can be searched by keyword. Search by meaning still
+  uses an English model, so Sindhi/Urdu screenshots don't get meaning search or auto-tags yet.
+  Small Urdu Nastaliq text may read imperfectly.
 - **arm64 only.** No 32-bit or x86 build.
 - **No cloud sync.** Your library lives on one phone.
 - **No backup, restore or export.** A new phone or a reinstall starts a fresh library. Gallery screenshots
