@@ -156,5 +156,7 @@ class YaadViewModel(app: Application) : AndroidViewModel(app) {
     fun clearRecent() = prefs.clearRecentQueries()
 
     fun setTheme(mode: ThemeMode) = prefs.setTheme(mode)
+    val alwaysSindhi: StateFlow<Boolean> = prefs.alwaysSindhi
+    fun setAlwaysSindhi(on: Boolean) = prefs.setAlwaysSindhi(on)
     fun dismissBatteryTip() = prefs.dismissBatteryTip()
 }
