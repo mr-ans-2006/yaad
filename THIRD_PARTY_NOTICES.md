@@ -12,6 +12,7 @@ Yaad ships with these pieces made by others:
 | **Noto Sans Arabic** SemiBold (`app/src/main/res/font/noto_sans_arabic_semibold.ttf`) by The Noto Project Authors | Only the small یاد wordmark (Inter has no Arabic letters) | SIL Open Font License 1.1, see `licenses/NotoSansArabic-OFL.txt` |
 | **all-MiniLM-L6-v2** search model, int8 ONNX build (`app/src/main/assets/model/`) | Search by meaning | Apache License 2.0 (sentence-transformers / Microsoft) |
 | **ONNX Runtime** | Runs the search model | MIT |
+| **Sindhi OCR** models by Hello Sindh (`app/src/main/assets/model/sindhi-*.onnx`, int8 ONNX export of the line detector + reader) | Reading Sindhi/Urdu text in screenshots | MIT License, see `licenses/SindhiOCR-MIT.txt` (github.com/Hellosindh/sindhi-ocr) |
 | **Google ML Kit Text Recognition** (bundled model) | Reading text in screenshots | Free to use under Google's ML Kit terms. **Not open source.** It runs fully on the phone. |
 | Jetpack Compose, Room, WorkManager, Navigation, AndroidX | The app itself | Apache License 2.0 |
 | Coil | Loading thumbnails | Apache License 2.0 |
