@@ -93,8 +93,16 @@ class MainActivity : ComponentActivity() {
                     if (Permissions.canReadScreenshots(this)) step = OnboardingStep.Import(null)
                     else askPermission.launch(Permissions.readImages)
                 },
-                onImportAll = { vm.finishOnboarding(importExisting = true) },
-                onOnlyNew = { vm.finishOnboarding(importExisting = false) },
+                onImportAll = { step = OnboardingStep.SindhiMode(importExisting = true) },
+                onOnlyNew = {
+                    if (step is OnboardingStep.NoPermission) vm.finishOnboarding(importExisting = false)
+                    else step = OnboardingStep.SindhiMode(importExisting = false)
+                },
+                onSindhiMode = { always ->
+                    val importExisting = (step as? OnboardingStep.SindhiMode)?.importExisting ?: true
+                    vm.setAlwaysSindhi(always)
+                    vm.finishOnboarding(importExisting)
+                },
             ),
         )
     }

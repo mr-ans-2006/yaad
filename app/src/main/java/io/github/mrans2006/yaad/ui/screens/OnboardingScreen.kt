@@ -39,6 +39,7 @@ import io.github.mrans2006.yaad.ui.theme.YaadType
 sealed interface OnboardingStep {
     data object Welcome : OnboardingStep
     data class Import(val found: Int?) : OnboardingStep // null = still counting
+    data class SindhiMode(val importExisting: Boolean) : OnboardingStep
     data object NoPermission : OnboardingStep
 }
 
@@ -46,6 +47,7 @@ data class OnboardingActions(
     val onStart: () -> Unit = {},
     val onImportAll: () -> Unit = {},
     val onOnlyNew: () -> Unit = {},
+    val onSindhiMode: (always: Boolean) -> Unit = {},
 )
 
 @Composable
@@ -67,6 +69,7 @@ fun OnboardingScreen(step: OnboardingStep, actions: OnboardingActions) {
         when (step) {
             OnboardingStep.Welcome -> Welcome(actions.onStart)
             is OnboardingStep.Import -> ImportChoice(step.found, actions)
+            is OnboardingStep.SindhiMode -> SindhiModeChoice(actions)
             OnboardingStep.NoPermission -> NoPermission(actions.onOnlyNew)
         }
     }
@@ -124,6 +127,23 @@ private fun ImportChoice(found: Int?, actions: OnboardingActions) {
         }
         BrutalButton(if (found == 0) "Continue" else "Only new ones from now", actions.onOnlyNew,
             primary = found == 0, modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp))
+    }
+}
+
+@Composable
+private fun SindhiModeChoice(actions: OnboardingActions) {
+    Text("Sindhi / Urdu text", style = YaadType.heading, color = Yaad.colors.text)
+    Spacer(Modifier.height(10.dp))
+    Text(
+        "Do your screenshots mix English with Sindhi or Urdu? Choose before scanning starts, so nothing is missed. You can change this later in Settings.",
+        style = YaadType.body, color = Yaad.colors.subtext,
+    )
+    Spacer(Modifier.height(24.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        BrutalButton("Always check Sindhi / Urdu", { actions.onSindhiMode(true) }, primary = true,
+            modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp))
+        BrutalButton("Auto (English mostly)", { actions.onSindhiMode(false) },
+            modifier = Modifier.fillMaxWidth().padding(end = 3.dp, bottom = 3.dp))
     }
 }
 
